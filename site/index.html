@@ -7,70 +7,27 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
-    <main class="page">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">World Cinema Gallery</p>
-          <h1>Each country sent what it believed was its best.</h1>
-          <p class="lede">Oscar no Mundo is a poster gallery for the international feature submissions that slipped past the final prize. Winners, nominees and shortlisted films stay in view, but the real invitation is to wander through the national picks that rarely get a global spotlight.</p>
-        </div>
-        <div class="hero-note panel">
-          <p class="eyebrow">Legend</p>
-          <div class="legend-list">
-            <span class="legend-chip winner">Winner</span>
-            <span class="legend-chip nominated">Nominated</span>
-            <span class="legend-chip shortlisted">Shortlisted</span>
-            <span class="legend-chip submitted">National pick</span>
-          </div>
-          <p class="note-copy">Posters open details. IMDb and trailer links open in a new tab.</p>
-        </div>
-      </section>
+    <div class="topline">
+      <p>Each year, each country sent one film into the dark, hoping it might carry the shape of home.</p>
+      <div class="year-nav" aria-label="Year navigation">
+        <button id="prevYear" class="year-button" type="button" aria-label="Previous year">&#8592;</button>
+        <span id="yearLabel" class="year-label"></span>
+        <button id="nextYear" class="year-button" type="button" aria-label="Next year">&#8594;</button>
+      </div>
+    </div>
 
-      <section class="overview">
-        <div class="stat-card panel" id="stats"></div>
-        <article class="spotlight panel" id="spotlight"></article>
-      </section>
-
-      <section class="controls panel">
-        <label>
-          <span>Year</span>
-          <select id="yearFilter"></select>
-        </label>
-        <label>
-          <span>Country</span>
-          <select id="countryFilter"></select>
-        </label>
-        <label>
-          <span>Status</span>
-          <select id="statusFilter"></select>
-        </label>
-        <label>
-          <span>Sort</span>
-          <select id="sortFilter"></select>
-        </label>
-        <label class="search-field">
-          <span>Search</span>
-          <input id="searchFilter" type="search" placeholder="Title, director, country">
-        </label>
-        <label class="checkbox-field">
-          <input id="hiddenGemFilter" type="checkbox">
-          <span>Only overlooked national picks</span>
-        </label>
-      </section>
-
-      <section class="gallery-shell">
-        <div class="section-head">
-          <p class="eyebrow">Explore</p>
-          <h2>Poster wall</h2>
-          <p id="resultsMeta" class="results-meta"></p>
-        </div>
-        <div id="gallery" class="gallery-grid"></div>
-      </section>
+    <main class="mosaic-page">
+      <section id="mosaic" class="mosaic" aria-live="polite"></section>
     </main>
+
+    <footer class="footerline">
+      <p id="footerMeta">Data from Wikipedia, Wikidata, TMDb and IMDb.</p>
+      <div id="footerLinks" class="footer-links"></div>
+    </footer>
 
     <dialog id="filmModal" class="film-modal">
       <button id="closeModal" class="modal-close" aria-label="Close details">×</button>
