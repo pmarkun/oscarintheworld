@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Oscar no Mundo</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="topline">
+      <p>Each year, each country sent one film into the dark, hoping it might carry the shape of home.</p>
+      <div class="header-controls">
+        <label class="genre-filter" aria-label="Genre filter">
+          <select id="genreFilter"></select>
+        </label>
+        <div class="year-nav" aria-label="Year navigation">
+        <button id="prevYear" class="year-button" type="button" aria-label="Previous year">&#8592;</button>
+        <span id="yearLabel" class="year-label"></span>
+        <button id="nextYear" class="year-button" type="button" aria-label="Next year">&#8594;</button>
+        </div>
+      </div>
+    </div>
+
+    <main class="mosaic-page">
+      <section id="mosaic" class="mosaic" aria-live="polite"></section>
+    </main>
+
+    <footer class="footerline">
+      <p id="footerMeta">Data from Wikipedia, Wikidata, TMDb and IMDb.</p>
+      <div id="footerLinks" class="footer-links"></div>
+    </footer>
+
+    <dialog id="filmModal" class="film-modal">
+      <button id="closeModal" class="modal-close" aria-label="Close details">×</button>
+      <div id="modalContent" class="modal-content"></div>
+    </dialog>
+
+    <script src="./data.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
