@@ -13,59 +13,69 @@
   <body>
     <main class="page">
       <section class="hero">
-        <p class="eyebrow">Best International Feature Film</p>
-        <h1>Oscar no Mundo</h1>
-        <p class="lede">A minimal view of every country submission from 2010 to 2026, enriched with IMDb links and awards status.</p>
+        <div class="hero-copy">
+          <p class="eyebrow">World Cinema Gallery</p>
+          <h1>Each country sent what it believed was its best.</h1>
+          <p class="lede">Oscar no Mundo is a poster gallery for the international feature submissions that slipped past the final prize. Winners, nominees and shortlisted films stay in view, but the real invitation is to wander through the national picks that rarely get a global spotlight.</p>
+        </div>
+        <div class="hero-note panel">
+          <p class="eyebrow">Legend</p>
+          <div class="legend-list">
+            <span class="legend-chip winner">Winner</span>
+            <span class="legend-chip nominated">Nominated</span>
+            <span class="legend-chip shortlisted">Shortlisted</span>
+            <span class="legend-chip submitted">National pick</span>
+          </div>
+          <p class="note-copy">Posters open details. IMDb and trailer links open in a new tab.</p>
+        </div>
       </section>
 
-      <section class="panel controls">
+      <section class="overview">
+        <div class="stat-card panel" id="stats"></div>
+        <article class="spotlight panel" id="spotlight"></article>
+      </section>
+
+      <section class="controls panel">
         <label>
           <span>Year</span>
           <select id="yearFilter"></select>
+        </label>
+        <label>
+          <span>Country</span>
+          <select id="countryFilter"></select>
         </label>
         <label>
           <span>Status</span>
           <select id="statusFilter"></select>
         </label>
         <label>
+          <span>Sort</span>
+          <select id="sortFilter"></select>
+        </label>
+        <label class="search-field">
           <span>Search</span>
-          <input id="searchFilter" type="search" placeholder="Country, title, director">
+          <input id="searchFilter" type="search" placeholder="Title, director, country">
         </label>
-        <label class="checkbox">
-          <input id="reviewFilter" type="checkbox">
-          <span>Only needs review</span>
+        <label class="checkbox-field">
+          <input id="hiddenGemFilter" type="checkbox">
+          <span>Only overlooked national picks</span>
         </label>
       </section>
 
-      <section class="metrics" id="metrics"></section>
-
-      <section class="grid two-up">
-        <article class="panel">
-          <div class="section-head">
-            <p class="eyebrow">Timeline</p>
-            <h2>Years</h2>
-          </div>
-          <div id="timeline" class="timeline"></div>
-        </article>
-
-        <article class="panel">
-          <div class="section-head">
-            <p class="eyebrow">Highlights</p>
-            <h2>Winners</h2>
-          </div>
-          <div id="winners" class="winner-list"></div>
-        </article>
-      </section>
-
-      <section class="panel">
+      <section class="gallery-shell">
         <div class="section-head">
-          <p class="eyebrow">Submissions</p>
-          <h2>Filtered list</h2>
+          <p class="eyebrow">Explore</p>
+          <h2>Poster wall</h2>
+          <p id="resultsMeta" class="results-meta"></p>
         </div>
-        <div id="resultsMeta" class="results-meta"></div>
-        <div id="submissionList" class="submission-list"></div>
+        <div id="gallery" class="gallery-grid"></div>
       </section>
     </main>
+
+    <dialog id="filmModal" class="film-modal">
+      <button id="closeModal" class="modal-close" aria-label="Close details">×</button>
+      <div id="modalContent" class="modal-content"></div>
+    </dialog>
 
     <script src="./data.js"></script>
     <script src="./app.js"></script>
