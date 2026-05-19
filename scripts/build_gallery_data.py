@@ -22,11 +22,32 @@ CACHE_DIR = BASE_DIR / ".cache"
 INPUT_PATH = DATA_DIR / "oscars_international_submissions_enriched.json"
 OUTPUT_PATH = DATA_DIR / "oscars_international_submissions_gallery.json"
 CACHE_PATH = CACHE_DIR / "tmdb_cache.json"
+COUNTRY_CACHE_PATH = CACHE_DIR / "country_cache.json"
 
 TMDB_API = "https://api.themoviedb.org/3"
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p"
+RESTCOUNTRIES_API = "https://restcountries.com/v3.1/all"
 USER_AGENT = "oscarnomundo-gallery/1.0"
 REQUEST_DELAY_SECONDS = 0.05
+
+COUNTRY_ALIASES = {
+    "Macedonia": "North Macedonia",
+    "Ivory Coast": "Cote d'Ivoire",
+    "Palestine": "Palestine, State of",
+    "Russia": "Russian Federation",
+    "Syria": "Syrian Arab Republic",
+    "Tanzania": "Tanzania, United Republic of",
+    "Venezuela": "Venezuela, Bolivarian Republic of",
+    "Vietnam": "Viet Nam",
+    "Laos": "Lao People's Democratic Republic",
+    "Moldova": "Moldova, Republic of",
+    "Bolivia": "Bolivia, Plurinational State of",
+    "Iran": "Iran, Islamic Republic of",
+    "Taiwan": "Taiwan",
+    "South Korea": "Korea, Republic of",
+    "North Korea": "Korea, Democratic People's Republic of",
+    "Hong Kong": "Hong Kong",
+}
 
 
 def load_dotenv(path: Path) -> None:
@@ -115,9 +136,76 @@ def load_cache() -> dict[str, Any]:
     return json.loads(CACHE_PATH.read_text(encoding="utf-8"))
 
 
+def load_country_cache() -> dict[str, Any]:
+    if not COUNTRY_CACHE_PATH.exists():
+        return {}
+    return json.loads(COUNTRY_CACHE_PATH.read_text(encoding="utf-8"))
+
+
 def save_cache(cache: dict[str, Any]) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def save_country_cache(cache: dict[str, Any]) -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    COUNTRY_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def fetch_country_records(cache: dict[str, Any]) -> list[dict[str, Any]]:
+    if "records" not in cache:
+        cache["records"] = fetch_json(
+            RESTCOUNTRIES_API,
+            {
+                "fields": "name,altSpellings,cca2,latlng,flag,flags",
+            },
+        )
+        save_country_cache(cache)
+    return cache["records"]
+
+
+def country_name_candidates(name: str) -> list[str]:
+    candidates = [name]
+    alias = COUNTRY_ALIASES.get(name)
+    if alias:
+        candidates.append(alias)
+    return candidates
+
+
+def build_country_index(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    index: dict[str, dict[str, Any]] = {}
+    for record in records:
+        names = [record.get("name", {}).get("common", ""), record.get("name", {}).get("official", "")]
+        names.extend(record.get("altSpellings", []))
+        for raw_name in names:
+            normalized = normalize_text(raw_name)
+            if normalized:
+                index[normalized] = record
+    return index
+
+
+def country_metadata(name: str, index: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    for candidate in country_name_candidates(name):
+        record = index.get(normalize_text(candidate))
+        if not record:
+            continue
+        latlng = record.get("latlng") or []
+        return {
+            "name": name,
+            "country_code": record.get("cca2"),
+            "flag_emoji": record.get("flag"),
+            "flag_svg": record.get("flags", {}).get("svg"),
+            "lat": latlng[0] if len(latlng) > 0 else None,
+            "lng": latlng[1] if len(latlng) > 1 else None,
+        }
+    return {
+        "name": name,
+        "country_code": None,
+        "flag_emoji": None,
+        "flag_svg": None,
+        "lat": None,
+        "lng": None,
+    }
 
 
 def tmdb_find_by_imdb(imdb_id: str, api_key: str, cache: dict[str, Any]) -> dict[str, Any] | None:
@@ -201,6 +289,8 @@ def build_curation_tags(submission: dict[str, Any]) -> list[str]:
 
 def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> dict[str, Any]:
     cache = load_cache()
+    country_cache = load_country_cache()
+    country_index = build_country_index(fetch_country_records(country_cache))
     gallery_dataset = deepcopy(base_dataset)
     gallery_dataset["generated_at"] = datetime.now(timezone.utc).isoformat()
     all_submissions: list[dict[str, Any]] = []
@@ -211,6 +301,10 @@ def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> 
     for year in gallery_dataset["years"]:
         for submission in year["submissions"]:
             film = submission["film"]
+            submission["country"] = {
+                **submission["country"],
+                **country_metadata(submission["country"]["name"], country_index),
+            }
             gallery = {
                 "poster_url": None,
                 "poster_large_url": None,
@@ -271,6 +365,7 @@ def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> 
     gallery_dataset["summary"]["tmdb_enabled"] = bool(api_key)
     gallery_dataset["summary"]["default_view"] = "all submissions, visually marked by Oscar outcome"
     save_cache(cache)
+    save_country_cache(country_cache)
     return gallery_dataset
 
 
