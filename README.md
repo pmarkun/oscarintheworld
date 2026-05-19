@@ -16,6 +16,14 @@ Execute:
 python3 scripts/build_dataset.py
 ```
 
+Para abrir a visualizacao localmente:
+
+```bash
+python3 -m http.server
+```
+
+Depois acesse `http://127.0.0.1:8000/site/`.
+
 O script gera:
 
 - `data/oscars_international_submissions_raw.json`
