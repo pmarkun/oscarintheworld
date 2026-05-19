@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Oscar no Mundo</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <main class="page">
+      <section class="hero">
+        <p class="eyebrow">Best International Feature Film</p>
+        <h1>Oscar no Mundo</h1>
+        <p class="lede">A minimal view of every country submission from 2010 to 2026, enriched with IMDb links and awards status.</p>
+      </section>
+
+      <section class="panel controls">
+        <label>
+          <span>Year</span>
+          <select id="yearFilter"></select>
+        </label>
+        <label>
+          <span>Status</span>
+          <select id="statusFilter"></select>
+        </label>
+        <label>
+          <span>Search</span>
+          <input id="searchFilter" type="search" placeholder="Country, title, director">
+        </label>
+        <label class="checkbox">
+          <input id="reviewFilter" type="checkbox">
+          <span>Only needs review</span>
+        </label>
+      </section>
+
+      <section class="metrics" id="metrics"></section>
+
+      <section class="grid two-up">
+        <article class="panel">
+          <div class="section-head">
+            <p class="eyebrow">Timeline</p>
+            <h2>Years</h2>
+          </div>
+          <div id="timeline" class="timeline"></div>
+        </article>
+
+        <article class="panel">
+          <div class="section-head">
+            <p class="eyebrow">Highlights</p>
+            <h2>Winners</h2>
+          </div>
+          <div id="winners" class="winner-list"></div>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="section-head">
+          <p class="eyebrow">Submissions</p>
+          <h2>Filtered list</h2>
+        </div>
+        <div id="resultsMeta" class="results-meta"></div>
+        <div id="submissionList" class="submission-list"></div>
+      </section>
+    </main>
+
+    <script src="./data.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
