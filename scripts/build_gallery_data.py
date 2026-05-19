@@ -239,6 +239,19 @@ def tmdb_search_movie(query: str, release_year: int | None, api_key: str, cache:
     return cache[cache_key].get("results", [])
 
 
+def tmdb_genre_index(api_key: str, cache: dict[str, Any]) -> dict[int, str]:
+    cache_key = "genres:movie"
+    if cache_key not in cache:
+        cache[cache_key] = fetch_json(
+            f"{TMDB_API}/genre/movie/list",
+            {
+                "api_key": api_key,
+                "language": "en-US",
+            },
+        )
+    return {genre["id"]: genre["name"] for genre in cache[cache_key].get("genres", []) if genre.get("id") and genre.get("name")}
+
+
 def pick_tmdb_movie(film: dict[str, Any], api_key: str, cache: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None, str]:
     imdb_id = film.get("imdb_id")
     release_year = film.get("release_year")
@@ -291,6 +304,7 @@ def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> 
     cache = load_cache()
     country_cache = load_country_cache()
     country_index = build_country_index(fetch_country_records(country_cache))
+    genre_index = tmdb_genre_index(api_key, cache) if api_key else {}
     gallery_dataset = deepcopy(base_dataset)
     gallery_dataset["generated_at"] = datetime.now(timezone.utc).isoformat()
     all_submissions: list[dict[str, Any]] = []
@@ -335,7 +349,7 @@ def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> 
                             "poster_large_url": image_url("w780", candidate.get("poster_path")),
                             "backdrop_url": image_url("w1280", candidate.get("backdrop_path")),
                             "overview": candidate.get("overview"),
-                            "genres": [],
+                            "genres": [genre_index[genre_id] for genre_id in candidate.get("genre_ids", []) if genre_id in genre_index],
                             "runtime_minutes": None,
                             "vote_average": candidate.get("vote_average"),
                             "release_date": candidate.get("release_date"),
@@ -364,6 +378,7 @@ def build_gallery_dataset(base_dataset: dict[str, Any], api_key: str | None) -> 
     gallery_dataset["summary"]["overviews"] = overviews
     gallery_dataset["summary"]["tmdb_enabled"] = bool(api_key)
     gallery_dataset["summary"]["default_view"] = "all submissions, visually marked by Oscar outcome"
+    gallery_dataset["summary"]["genres"] = sorted({genre for submission in all_submissions for genre in submission["gallery"].get("genres", [])})
     save_cache(cache)
     save_country_cache(country_cache)
     return gallery_dataset

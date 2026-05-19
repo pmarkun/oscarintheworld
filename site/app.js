@@ -8,12 +8,15 @@ const submissions = data.years.flatMap((year) =>
 );
 
 const years = data.years.map((year) => year.oscar_year);
+const genres = ["all", ...(data.summary.genres || [])];
 let yearIndex = years.length - 1;
+let selectedGenre = "all";
 
 const els = {
   prevYear: document.querySelector("#prevYear"),
   nextYear: document.querySelector("#nextYear"),
   yearLabel: document.querySelector("#yearLabel"),
+  genreFilter: document.querySelector("#genreFilter"),
   mosaic: document.querySelector("#mosaic"),
   footerLinks: document.querySelector("#footerLinks"),
   modal: document.querySelector("#filmModal"),
@@ -52,6 +55,23 @@ function placeholderMarkup(submission) {
   `;
 }
 
+function geographicBucket(country) {
+  const { lat, lng } = country;
+  if (lng < -30) {
+    return lat >= 12 ? 0 : 1;
+  }
+  if (lng < 40 && lat >= 35) {
+    return 2;
+  }
+  if (lng < 55) {
+    return 3;
+  }
+  if (lng < 110) {
+    return 4;
+  }
+  return lat < 10 ? 6 : 5;
+}
+
 function projectCountryLayout(items) {
   const unique = new Map();
   for (const item of items) {
@@ -59,81 +79,75 @@ function projectCountryLayout(items) {
   }
 
   const countries = [...unique.values()].filter((country) => Number.isFinite(country.lat) && Number.isFinite(country.lng));
-  const baseCols = 36;
-  const baseRows = 18;
-  const occupied = new Set();
+  const ordered = countries.sort(
+    (a, b) =>
+      geographicBucket(a) - geographicBucket(b) ||
+      b.lat - a.lat ||
+      a.lng - b.lng ||
+      a.name.localeCompare(b.name)
+  );
+
+  const rows = Math.ceil(Math.sqrt(ordered.length));
+  const cols = Math.ceil(ordered.length / rows);
   const positions = new Map();
 
-  function key(col, row) {
-    return `${col}:${row}`;
-  }
-
-  function nearestFree(targetCol, targetRow) {
-    if (!occupied.has(key(targetCol, targetRow))) return [targetCol, targetRow];
-    for (let radius = 1; radius < Math.max(baseCols, baseRows); radius += 1) {
-      for (let row = targetRow - radius; row <= targetRow + radius; row += 1) {
-        for (let col = targetCol - radius; col <= targetCol + radius; col += 1) {
-          if (col < 0 || row < 0 || col >= baseCols || row >= baseRows) continue;
-          if (Math.abs(col - targetCol) + Math.abs(row - targetRow) > radius) continue;
-          if (!occupied.has(key(col, row))) return [col, row];
-        }
-      }
-    }
-    return [targetCol, targetRow];
-  }
-
-  countries
-    .sort((a, b) => a.lng - b.lng || b.lat - a.lat)
-    .forEach((country) => {
-      const x = (country.lng + 180) / 360;
-      const y = (75 - country.lat) / 140;
-      const targetCol = Math.max(0, Math.min(baseCols - 1, Math.round(x * (baseCols - 1))));
-      const targetRow = Math.max(0, Math.min(baseRows - 1, Math.round(y * (baseRows - 1))));
-      const [col, row] = nearestFree(targetCol, targetRow);
-      occupied.add(key(col, row));
-      positions.set(country.name, { col, row });
+  ordered.forEach((country, index) => {
+    positions.set(country.name, {
+      col: Math.floor(index / rows) + 1,
+      row: (index % rows) + 1,
     });
-
-  const usedCols = [...new Set([...positions.values()].map((position) => position.col))].sort((a, b) => a - b);
-  const usedRows = [...new Set([...positions.values()].map((position) => position.row))].sort((a, b) => a - b);
-  const colMap = new Map(usedCols.map((col, index) => [col, index + 1]));
-  const rowMap = new Map(usedRows.map((row, index) => [row, index + 1]));
-
-  for (const [name, position] of positions.entries()) {
-    positions.set(name, {
-      col: colMap.get(position.col),
-      row: rowMap.get(position.row),
-    });
-  }
+  });
 
   return {
     positions,
-    cols: usedCols.length,
-    rows: usedRows.length,
+    cols,
+    rows,
   };
 }
 
-const countryLayout = projectCountryLayout(submissions);
+function renderGenreFilter() {
+  const counts = new Map();
+  for (const submission of submissions) {
+    if (!counts.has(submission.oscar_year)) counts.set(submission.oscar_year, new Map());
+    const yearCounts = counts.get(submission.oscar_year);
+    yearCounts.set("all", (yearCounts.get("all") || 0) + 1);
+    for (const genre of submission.gallery.genres || []) {
+      yearCounts.set(genre, (yearCounts.get(genre) || 0) + 1);
+    }
+  }
 
-function yearItems(year) {
-  return submissions.filter((submission) => submission.oscar_year === year && countryLayout.positions.has(submission.country.name));
+  const yearCounts = counts.get(years[yearIndex]) || new Map();
+  els.genreFilter.innerHTML = genres
+    .map((genre) => {
+      const count = yearCounts.get(genre) || 0;
+      const label = genre === "all" ? `All genres (${count})` : `${escapeHtml(genre)} (${count})`;
+      return `<option value="${escapeHtml(genre)}">${label}</option>`;
+    })
+    .join("");
+  els.genreFilter.value = selectedGenre;
 }
 
-function tileMarkup(submission) {
+function filteredYearItems(year) {
+  return submissions.filter(
+    (submission) =>
+      submission.oscar_year === year &&
+      (selectedGenre === "all" || submission.gallery.genres.includes(selectedGenre))
+  );
+}
+
+function tileMarkup(submission, countryLayout) {
   const position = countryLayout.positions.get(submission.country.name);
   const media = submission.gallery.poster_url
     ? `<img src="${submission.gallery.poster_url}" alt="Poster for ${escapeHtml(submission.film.title_en)}" loading="lazy">`
     : placeholderMarkup(submission);
   return `
-    <article
-      class="mosaic-tile status-${submission.race_status.result_label}"
-      style="grid-column:${position.col};grid-row:${position.row};"
-      data-open-modal="${submission.uid}"
-      aria-label="${escapeHtml(submission.film.title_en)} from ${escapeHtml(submission.country.name)}"
-    >
-      <div class="tile-poster">${media}</div>
-      <div class="tile-caption">
+    <article class="mosaic-tile status-${submission.race_status.result_label}" style="grid-column:${position.col};grid-row:${position.row};" data-open-modal="${submission.uid}" aria-label="${escapeHtml(submission.film.title_en)} from ${escapeHtml(submission.country.name)}">
+      <div class="tile-poster">
         <span class="tile-flag" title="${escapeHtml(submission.country.name)}">${escapeHtml(submission.country.flag_emoji || "")}</span>
+        ${media}
+      </div>
+      <div class="tile-caption">
+        <p class="tile-status">${escapeHtml(statusLabel(submission.race_status.result_label))}</p>
         <p class="tile-original">${escapeHtml(submission.film.title_original || submission.film.title_en)}</p>
         <p class="tile-english">${escapeHtml(submission.film.title_en)}</p>
       </div>
@@ -153,8 +167,15 @@ function trailerButton(submission) {
     : "";
 }
 
+function stremioButton(submission) {
+  const imdbId = submission.film.imdb_id;
+  if (!imdbId) return "";
+  const stremioId = imdbId.startsWith("tt") ? imdbId.slice(2) : imdbId;
+  return `<a class="modal-link" href="https://www.strem.io/s/movie/${stremioId}" target="_blank" rel="noreferrer">Stremio</a>`;
+}
+
 function githubLinkMarkup() {
-  return '<span>GitHub remote not configured</span>';
+  return '<a href="https://github.com/pmarkun/oscarintheworld" target="_blank" rel="noreferrer">GitHub</a>';
 }
 
 function openModal(uid) {
@@ -170,6 +191,7 @@ function openModal(uid) {
         <h2 class="modal-original-title">${escapeHtml(submission.film.title_original || submission.film.title_en)}</h2>
         <p class="modal-english-title">${escapeHtml(submission.film.title_en)}</p>
         <p class="modal-status">${escapeHtml(statusLabel(submission.race_status.result_label))}</p>
+        <p class="modal-genres">${escapeHtml(submission.gallery.genres.join(" · ") || "Genre unavailable")}</p>
         <p class="modal-overview">${escapeHtml(submission.gallery.overview || "No synopsis found for this film yet.")}</p>
         <dl class="modal-meta">
           <div><dt>Director</dt><dd>${escapeHtml(submission.film.director_names.join(", ") || "Unknown")}</dd></div>
@@ -179,6 +201,7 @@ function openModal(uid) {
         </dl>
         <div class="modal-links">
           ${imdbButton(submission)}
+          ${stremioButton(submission)}
           ${trailerButton(submission)}
         </div>
       </div>
@@ -200,13 +223,18 @@ function renderFooter() {
 
 function render() {
   const year = years[yearIndex];
-  const items = yearItems(year);
+  const items = filteredYearItems(year);
+  const countryLayout = projectCountryLayout(items);
   els.yearLabel.textContent = year;
   els.prevYear.disabled = yearIndex === 0;
   els.nextYear.disabled = yearIndex === years.length - 1;
+  renderGenreFilter();
   els.mosaic.style.setProperty("--cols", String(countryLayout.cols));
   els.mosaic.style.setProperty("--rows", String(countryLayout.rows));
-  els.mosaic.innerHTML = items.map(tileMarkup).join("");
+  els.mosaic.innerHTML = items
+    .filter((submission) => countryLayout.positions.has(submission.country.name))
+    .map((submission) => tileMarkup(submission, countryLayout))
+    .join("");
 }
 
 els.prevYear.addEventListener("click", () => {
@@ -251,5 +279,11 @@ els.modal.addEventListener("click", (event) => {
   if (!inside) closeModal();
 });
 
+els.genreFilter.addEventListener("change", (event) => {
+  selectedGenre = event.target.value;
+  render();
+});
+
 renderFooter();
+renderGenreFilter();
 render();

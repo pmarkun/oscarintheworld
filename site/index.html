@@ -13,10 +13,15 @@
   <body>
     <div class="topline">
       <p>Each year, each country sent one film into the dark, hoping it might carry the shape of home.</p>
-      <div class="year-nav" aria-label="Year navigation">
+      <div class="header-controls">
+        <label class="genre-filter" aria-label="Genre filter">
+          <select id="genreFilter"></select>
+        </label>
+        <div class="year-nav" aria-label="Year navigation">
         <button id="prevYear" class="year-button" type="button" aria-label="Previous year">&#8592;</button>
         <span id="yearLabel" class="year-label"></span>
         <button id="nextYear" class="year-button" type="button" aria-label="Next year">&#8594;</button>
+        </div>
       </div>
     </div>
 
